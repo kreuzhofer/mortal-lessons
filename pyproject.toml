@@ -1,0 +1,27 @@
+[project]
+name = "mortal-lessons"
+version = "0.1.0"
+description = "A 2D puzzle-platformer where every death teaches you a new lesson about the room."
+requires-python = ">=3.10"
+dependencies = ["pygame>=2.5"]
+
+[project.scripts]
+mortal-lessons = "mortal_lessons.game:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["mortal_lessons"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+ignore = ["E501"]
