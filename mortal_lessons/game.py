@@ -84,6 +84,35 @@ def wrap_text(text: str, font: pygame.font.Font, max_width: int) -> list[str]:
     return lines or [""]
 
 
+# --- font helpers (pygame.font fallback to pygame.freetype) ------------------
+
+
+class _FTFontWrapper:
+    """Wraps a pygame.freetype.Font to match the pygame.font.Font API."""
+
+    def __init__(self, ft_font) -> None:
+        self._f = ft_font
+
+    def render(self, text, antialias, color):
+        surf, _ = self._f.render(text, fgcolor=color)
+        return surf
+
+    def size(self, text):
+        return self._f.get_rect(text).size
+
+
+def _make_font(name: str, size: int, bold: bool = False):
+    """Create a font, trying pygame.font first, then pygame.freetype."""
+    try:
+        f = pygame.font.SysFont(name, size, bold=bold)
+        f.render("test", True, (0, 0, 0))
+        return f
+    except Exception:
+        import pygame.freetype as ft
+
+        return _FTFontWrapper(ft.SysFont(name, size, bold=bold))
+
+
 # --- the game ----------------------------------------------------------------
 
 
@@ -93,12 +122,12 @@ class Game:
         self.screen = pygame.display.set_mode((WIN_W, WIN_H))
         pygame.display.set_caption("Mortal Lessons — die, learn, repeat")
         self.fonts = {
-            "title": pygame.font.SysFont("Arial,DejaVu Sans", 40, bold=True),
-            "h": pygame.font.SysFont("Arial,DejaVu Sans", 22, bold=True),
-            "body": pygame.font.SysFont("Arial,DejaVu Sans", 17),
-            "small": pygame.font.SysFont("Arial,DejaVu Sans", 14),
-            "lesson": pygame.font.SysFont("Arial,DejaVu Sans", 20, bold=True),
-            "big": pygame.font.SysFont("Arial,DejaVu Sans", 30, bold=True),
+            "title": _make_font("Arial,DejaVu Sans", 40, bold=True),
+            "h": _make_font("Arial,DejaVu Sans", 22, bold=True),
+            "body": _make_font("Arial,DejaVu Sans", 17),
+            "small": _make_font("Arial,DejaVu Sans", 14),
+            "lesson": _make_font("Arial,DejaVu Sans", 20, bold=True),
+            "big": _make_font("Arial,DejaVu Sans", 30, bold=True),
         }
         self.state = "title"
         self.levels: list = []
