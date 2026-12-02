@@ -1,5 +1,7 @@
 """Tests for the pure game logic in mortal_lessons.core (no Pygame required)."""
 
+import pytest
+
 from mortal_lessons.core import (
     TILE,
     Blade,
@@ -168,6 +170,13 @@ def test_laser_directions():
 # --- blade patrol ------------------------------------------------------------
 
 
+@pytest.mark.parametrize("period", [0.0, -1.0])
+@pytest.mark.parametrize("axis", ["x", "y"])
+def test_blade_with_nonpositive_period_stays_at_origin(period, axis):
+    blade = Blade(id="b", axis=axis, cx0=2, cy0=4, span=3, period=period, phase=0.75)
+    assert blade.pos(0.5) == (2 * TILE, 4 * TILE)
+
+
 def test_blade_oscillates_end_to_end():
     blade = Blade(id="b", axis="x", cx0=2, cy0=4, span=3, period=2.0)
     x0, _ = blade.pos(0.0)
@@ -232,6 +241,82 @@ def test_jump_leaves_the_ground():
 
 
 # --- crumble platforms -------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "floor, player_x",
+    [
+        ("###CC#####", 3 * TILE - 18),  # center over solid tile 2; right edge overlaps C3
+        ("###C######", 4 * TILE - 6),  # center over solid tile 4; left edge overlaps C3
+    ],
+)
+def test_crumble_starts_when_player_overlaps_from_adjacent_tile(floor, player_x):
+    grid = [*BASIC[:5], floor, "##########"]
+    eng = Engine.for_level(make_level(grid=grid))
+    eng.player.x = player_x
+    eng.player.y = 5 * TILE - eng.player.h
+    eng.player.on_ground = True
+    eng.step(1 / 60, 0, False)
+    assert (3, 5) in eng.crumble_timers
+
+
+def test_crumble_support_advances_after_first_tile_collapses():
+    grid = [*BASIC[:5], "###CC#####", "##########"]
+    eng = Engine.for_level(make_level(grid=grid))
+    eng.player.x = 4 * TILE - eng.player.w / 2
+    eng.player.y = 5 * TILE - eng.player.h
+    eng.player.on_ground = True
+    # Allow the first collapse to finish and the support scan to select the survivor.
+    for _ in range(30):
+        eng.step(1 / 60, 0, False)
+    assert (3, 5) in eng.crumbled
+    assert eng.player.on_ground
+    assert (4, 5) in eng.crumble_timers
+    for _ in range(60):
+        eng.step(1 / 60, 0, False)
+    assert (4, 5) in eng.crumbled
+
+
+def test_crumble_starts_on_subpixel_overlap():
+    grid = [*BASIC[:5], "###CC#####", "##########"]
+    eng = Engine.for_level(make_level(grid=grid))
+    eng.player.x = 3 * TILE - eng.player.w + 0.5
+    eng.player.y = 5 * TILE - eng.player.h
+    eng.player.on_ground = True
+    eng.step(1 / 60, 0, False)
+    assert eng.player.on_ground
+    assert (3, 5) in eng.crumble_timers
+
+
+def test_crumble_does_not_start_on_exact_edge_contact():
+    grid = [*BASIC[:5], "###CC#####", "##########"]
+    eng = Engine.for_level(make_level(grid=grid))
+    eng.player.x = 3 * TILE - eng.player.w
+    eng.player.y = 5 * TILE - eng.player.h
+    eng.player.on_ground = True
+    eng.step(1 / 60, 0, False)
+    assert (3, 5) not in eng.crumble_timers
+
+
+def test_support_scan_handles_shorter_support_rows():
+    grid = [*BASIC[:5], "###", "##########"]
+    eng = Engine.for_level(make_level(grid=grid))
+    eng.player.x = 3 * TILE - 18
+    eng.player.y = 5 * TILE - eng.player.h
+    eng.player.on_ground = True
+    eng.step(1 / 60, 0, False)
+    assert eng.player.on_ground
+    assert eng._support_tile() == (2, 5)
+
+
+def test_support_tile_rejects_airborne_and_out_of_bounds_players():
+    eng = Engine.for_level(make_level())
+    eng.player.on_ground = True
+    eng.player.y = eng.rows * TILE - eng.player.h
+    assert eng._support_tile() is None
+    eng.player.y = 5 * TILE - eng.player.h
+    eng.player.on_ground = False
+    assert eng._support_tile() is None
 
 
 def test_crumble_starts_timer_when_stood_on_then_gives_way():

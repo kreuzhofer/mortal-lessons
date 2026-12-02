@@ -141,6 +141,8 @@ class Blade:
     revealed: bool = True
 
     def pos(self, t: float) -> tuple[float, float]:
+        if self.period <= 0:
+            return (self.cx0 * TILE, self.cy0 * TILE)
         u = ((t + self.phase) % self.period) / self.period  # 0..1
         d = 1.0 - abs(2.0 * u - 1.0)  # triangle: 0 -> 1 -> 0
         off = d * self.span
@@ -402,8 +404,21 @@ class Engine:
             return None
         foot_y = p.y + p.h
         cy = int(foot_y // TILE)
+        if not (0 <= cy < self.rows):
+            return None
+        # Check all tiles the player overlaps horizontally, not just center.
+        cx_left = int(p.x // TILE)
+        cx_right = int((p.x + p.w - 1e-6) // TILE)
+        for cx in range(cx_left, cx_right + 1):
+            if (
+                0 <= cx < len(self.level.grid[cy])
+                and (cx, cy) not in self.crumbled
+                and self.level.grid[cy][cx] == CRUMBLE
+            ):
+                return (cx, cy)
+        # No crumble tile; return center tile for solid-ground support.
         cx = int((p.x + p.w / 2) // TILE)
-        if 0 <= cy < self.rows and 0 <= cx < self.cols:
+        if 0 <= cx < self.cols:
             return (cx, cy)
         return None
 
