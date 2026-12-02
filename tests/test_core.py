@@ -1,5 +1,7 @@
 """Tests for the pure game logic in mortal_lessons.core (no Pygame required)."""
 
+import pytest
+
 from mortal_lessons.core import (
     TILE,
     Blade,
@@ -166,6 +168,13 @@ def test_laser_directions():
 
 
 # --- blade patrol ------------------------------------------------------------
+
+
+@pytest.mark.parametrize("period", [0.0, -1.0])
+@pytest.mark.parametrize("axis", ["x", "y"])
+def test_blade_with_nonpositive_period_stays_at_origin(period, axis):
+    blade = Blade(id="b", axis=axis, cx0=2, cy0=4, span=3, period=period, phase=0.75)
+    assert blade.pos(0.5) == (2 * TILE, 4 * TILE)
 
 
 def test_blade_oscillates_end_to_end():

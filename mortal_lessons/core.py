@@ -141,6 +141,8 @@ class Blade:
     revealed: bool = True
 
     def pos(self, t: float) -> tuple[float, float]:
+        if self.period <= 0:
+            return (self.cx0 * TILE, self.cy0 * TILE)
         u = ((t + self.phase) % self.period) / self.period  # 0..1
         d = 1.0 - abs(2.0 * u - 1.0)  # triangle: 0 -> 1 -> 0
         off = d * self.span
