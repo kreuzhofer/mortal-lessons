@@ -24,6 +24,8 @@ from mortal_lessons.core import (
     Laser,
 )
 from mortal_lessons.levels import LEVELS, ROOM_H, ROOM_W
+from mortal_lessons.render.hud import make_font, wrap_text
+from mortal_lessons.render.palette import C
 
 # --- layout ------------------------------------------------------------------
 
@@ -33,84 +35,6 @@ PANEL_X = GAME_X + GAME_W + 16
 PANEL_W = 280
 WIN_W = PANEL_X + PANEL_W + 16
 WIN_H = GAME_Y + GAME_H + 40
-
-# --- palette -----------------------------------------------------------------
-
-
-class C:
-    BG = (18, 20, 28)
-    PANEL = (26, 29, 40)
-    PANEL_EDGE = (45, 50, 68)
-    WALL = (70, 78, 100)
-    WALL_TOP = (96, 106, 132)
-    FLOOR_HINT = (40, 44, 60)
-    SPIKE = (190, 60, 70)
-    HIDDEN_SPIKE = (150, 90, 200)
-    GOAL = (90, 200, 120)
-    GOAL_GLOW = (150, 240, 170)
-    CRUMBLE = (150, 110, 60)
-    CRUMBLE_CRACK = (60, 40, 20)
-    PLAYER = (120, 200, 240)
-    PLAYER_DARK = (60, 130, 180)
-    BLADE = (200, 205, 215)
-    BLADE_HUB = (120, 125, 140)
-    LASER_EMIT = (220, 70, 70)
-    LASER_ON = (255, 80, 80)
-    LASER_OFF = (90, 30, 30)
-    TEXT = (230, 232, 240)
-    DIM = (150, 155, 170)
-    ACCENT = (250, 200, 90)
-    DANGER = (230, 80, 90)
-    GOOD = (120, 220, 140)
-    OVERLAY = (0, 0, 0)
-
-
-# --- text helpers ------------------------------------------------------------
-
-
-def wrap_text(text: str, font: pygame.font.Font, max_width: int) -> list[str]:
-    lines: list[str] = []
-    cur = ""
-    for word in text.split():
-        trial = (cur + " " + word).strip()
-        if font.size(trial)[0] <= max_width:
-            cur = trial
-        else:
-            if cur:
-                lines.append(cur)
-            cur = word
-    if cur:
-        lines.append(cur)
-    return lines or [""]
-
-
-# --- font helpers (pygame.font fallback to pygame.freetype) ------------------
-
-
-class _FTFontWrapper:
-    """Wraps a pygame.freetype.Font to match the pygame.font.Font API."""
-
-    def __init__(self, ft_font) -> None:
-        self._f = ft_font
-
-    def render(self, text, antialias, color):
-        surf, _ = self._f.render(text, fgcolor=color)
-        return surf
-
-    def size(self, text):
-        return self._f.get_rect(text).size
-
-
-def _make_font(name: str, size: int, bold: bool = False):
-    """Create a font, trying pygame.font first, then pygame.freetype."""
-    try:
-        f = pygame.font.SysFont(name, size, bold=bold)
-        f.render("test", True, (0, 0, 0))
-        return f
-    except Exception:
-        import pygame.freetype as ft
-
-        return _FTFontWrapper(ft.SysFont(name, size, bold=bold))
 
 
 # --- the game ----------------------------------------------------------------
@@ -122,12 +46,12 @@ class Game:
         self.screen = pygame.display.set_mode((WIN_W, WIN_H))
         pygame.display.set_caption("Mortal Lessons — die, learn, repeat")
         self.fonts = {
-            "title": _make_font("Arial,DejaVu Sans", 40, bold=True),
-            "h": _make_font("Arial,DejaVu Sans", 22, bold=True),
-            "body": _make_font("Arial,DejaVu Sans", 17),
-            "small": _make_font("Arial,DejaVu Sans", 14),
-            "lesson": _make_font("Arial,DejaVu Sans", 20, bold=True),
-            "big": _make_font("Arial,DejaVu Sans", 30, bold=True),
+            "title": make_font("Arial,DejaVu Sans", 40, bold=True),
+            "h": make_font("Arial,DejaVu Sans", 22, bold=True),
+            "body": make_font("Arial,DejaVu Sans", 17),
+            "small": make_font("Arial,DejaVu Sans", 14),
+            "lesson": make_font("Arial,DejaVu Sans", 20, bold=True),
+            "big": make_font("Arial,DejaVu Sans", 30, bold=True),
         }
         self.state = "title"
         self.levels: list = []
