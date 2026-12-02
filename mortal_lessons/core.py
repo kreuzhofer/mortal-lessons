@@ -411,7 +411,7 @@ class Engine:
         cx_right = int((p.x + p.w - 1e-6) // TILE)
         for cx in range(cx_left, cx_right + 1):
             if (
-                0 <= cx < self.cols
+                0 <= cx < len(self.level.grid[cy])
                 and (cx, cy) not in self.crumbled
                 and self.level.grid[cy][cx] == CRUMBLE
             ):

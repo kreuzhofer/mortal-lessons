@@ -298,6 +298,17 @@ def test_crumble_does_not_start_on_exact_edge_contact():
     assert (3, 5) not in eng.crumble_timers
 
 
+def test_support_scan_handles_shorter_support_rows():
+    grid = [*BASIC[:5], "###", "##########"]
+    eng = Engine.for_level(make_level(grid=grid))
+    eng.player.x = 3 * TILE - 18
+    eng.player.y = 5 * TILE - eng.player.h
+    eng.player.on_ground = True
+    eng.step(1 / 60, 0, False)
+    assert eng.player.on_ground
+    assert eng._support_tile() == (2, 5)
+
+
 def test_support_tile_rejects_airborne_and_out_of_bounds_players():
     eng = Engine.for_level(make_level())
     eng.player.on_ground = True
