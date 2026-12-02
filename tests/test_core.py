@@ -243,6 +243,43 @@ def test_jump_leaves_the_ground():
 # --- crumble platforms -------------------------------------------------------
 
 
+@pytest.mark.parametrize(
+    "floor, player_x",
+    [
+        ("###CC#####", 3 * TILE - 18),  # center over solid tile 2; right edge overlaps C3
+        ("###C######", 4 * TILE - 6),  # center over solid tile 4; left edge overlaps C3
+    ],
+)
+def test_crumble_starts_when_player_overlaps_from_adjacent_tile(floor, player_x):
+    grid = [*BASIC[:5], floor, "##########"]
+    eng = Engine.for_level(make_level(grid=grid))
+    eng.player.x = player_x
+    eng.player.y = 5 * TILE - eng.player.h
+    eng.player.on_ground = True
+    eng.step(1 / 60, 0, False)
+    assert (3, 5) in eng.crumble_timers
+
+
+def test_crumble_does_not_start_on_exact_edge_contact():
+    grid = [*BASIC[:5], "###CC#####", "##########"]
+    eng = Engine.for_level(make_level(grid=grid))
+    eng.player.x = 3 * TILE - eng.player.w
+    eng.player.y = 5 * TILE - eng.player.h
+    eng.player.on_ground = True
+    eng.step(1 / 60, 0, False)
+    assert (3, 5) not in eng.crumble_timers
+
+
+def test_support_tile_rejects_airborne_and_out_of_bounds_players():
+    eng = Engine.for_level(make_level())
+    eng.player.on_ground = True
+    eng.player.y = eng.rows * TILE - eng.player.h
+    assert eng._support_tile() is None
+    eng.player.y = 5 * TILE - eng.player.h
+    eng.player.on_ground = False
+    assert eng._support_tile() is None
+
+
 def test_crumble_starts_timer_when_stood_on_then_gives_way():
     grid = [
         "##########",
