@@ -16,8 +16,8 @@ Preserve the two outstanding local core fixes in a small, tested PR based on the
 
 - A blade with a zero or negative period remains at `(cx0 * TILE, cy0 * TILE)` regardless of time, phase, span, or axis, matching the stationary interpretation of a missing patrol cycle.
 - A grounded player whose rectangle overlaps a crumble tile starts that tile's timer, even when the player's center lies over an adjacent solid tile.
-- Check every overlapped tile from left to right, matching `_resolve_y()`; use the first crumble tile, otherwise retain the center-tile fallback.
-- Treat exact edge contact as no horizontal overlap.
+- Check every overlapped tile from left to right, matching `_resolve_y()`; use the first intact crumble tile, ignoring collapsed coordinates so surviving support can arm, otherwise retain the center-tile fallback.
+- Match `_resolve_y()`'s `1e-6` overlap epsilon so fractional support is detected while exact edge contact is not.
 - Keep all methods' existing public signatures and behavior for ordinary patrolling, solid ground, airborne players, and out-of-bounds support positions.
 
 ## Approach

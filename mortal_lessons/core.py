@@ -408,9 +408,13 @@ class Engine:
             return None
         # Check all tiles the player overlaps horizontally, not just center.
         cx_left = int(p.x // TILE)
-        cx_right = int((p.x + p.w - 1) // TILE)
+        cx_right = int((p.x + p.w - 1e-6) // TILE)
         for cx in range(cx_left, cx_right + 1):
-            if 0 <= cx < self.cols and self.level.grid[cy][cx] == CRUMBLE:
+            if (
+                0 <= cx < self.cols
+                and (cx, cy) not in self.crumbled
+                and self.level.grid[cy][cx] == CRUMBLE
+            ):
                 return (cx, cy)
         # No crumble tile; return center tile for solid-ground support.
         cx = int((p.x + p.w / 2) // TILE)

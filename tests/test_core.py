@@ -260,6 +260,34 @@ def test_crumble_starts_when_player_overlaps_from_adjacent_tile(floor, player_x)
     assert (3, 5) in eng.crumble_timers
 
 
+def test_crumble_support_advances_after_first_tile_collapses():
+    grid = [*BASIC[:5], "###CC#####", "##########"]
+    eng = Engine.for_level(make_level(grid=grid))
+    eng.player.x = 4 * TILE - eng.player.w / 2
+    eng.player.y = 5 * TILE - eng.player.h
+    eng.player.on_ground = True
+    # Allow the first collapse to finish and the support scan to select the survivor.
+    for _ in range(30):
+        eng.step(1 / 60, 0, False)
+    assert (3, 5) in eng.crumbled
+    assert eng.player.on_ground
+    assert (4, 5) in eng.crumble_timers
+    for _ in range(60):
+        eng.step(1 / 60, 0, False)
+    assert (4, 5) in eng.crumbled
+
+
+def test_crumble_starts_on_subpixel_overlap():
+    grid = [*BASIC[:5], "###CC#####", "##########"]
+    eng = Engine.for_level(make_level(grid=grid))
+    eng.player.x = 3 * TILE - eng.player.w + 0.5
+    eng.player.y = 5 * TILE - eng.player.h
+    eng.player.on_ground = True
+    eng.step(1 / 60, 0, False)
+    assert eng.player.on_ground
+    assert (3, 5) in eng.crumble_timers
+
+
 def test_crumble_does_not_start_on_exact_edge_contact():
     grid = [*BASIC[:5], "###CC#####", "##########"]
     eng = Engine.for_level(make_level(grid=grid))
