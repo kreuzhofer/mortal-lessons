@@ -1,9 +1,11 @@
 """Tests for procedural blade and laser rendering."""
 
+import math
+
 import pygame
 import pytest
 
-from mortal_lessons.core import TILE, Blade
+from mortal_lessons.core import TILE, Blade, Laser
 from mortal_lessons.render import sprites
 from mortal_lessons.render.palette import C
 
@@ -47,3 +49,50 @@ def test_blade_path_is_opt_in():
     surface.fill((0, 0, 0))
     sprites.draw_blade(screen=surface, blade=blade, gx=0, gy=0, time=0.0, show_path=True)
     assert surface.get_at(point)[:3] == C.BLADE_HUB
+
+
+
+def test_laser_ripple_alpha_follows_energy_phase():
+    assert sprites.laser_ripple_alpha(0.0, 0) == 162
+    assert sprites.laser_ripple_alpha(math.pi / 32, 0) == 255
+
+
+def test_active_laser_has_white_core_and_dim_edges():
+    surface = make_surface(TILE, 4 * TILE)
+    sprites.draw_laser_beam(surface, pygame.Rect(0, 0, TILE, 3 * TILE), "down", 0.0)
+    center = surface.get_at((18, 72))
+    edge = surface.get_at((28, 72))
+    assert center.r > edge.r + 80
+    assert center.b > edge.b + 80
+
+
+def test_hidden_laser_does_not_draw_active_beam():
+    surface = make_surface(TILE, 4 * TILE)
+    laser = Laser(
+        id="l1", cx=0, cy=0, direction="down", length=2, period=1.0, revealed=False
+    )
+    sprites.draw_laser(surface, laser, 0, 0, 0.0)
+    assert surface.get_at((18, 3 * TILE)) == (0, 0, 0, 255)
+
+
+def test_inactive_laser_uses_dim_dashes():
+    surface = make_surface(TILE, 4 * TILE)
+    laser = Laser(
+        id="l1", cx=0, cy=0, direction="down", length=2, period=1.0,
+        duty=0.1, revealed=True,
+    )
+    sprites.draw_laser(surface, laser, 0, 0, 0.5)
+    assert surface.get_at((2, TILE + 2))[:3] == C.LASER_OFF
+    assert surface.get_at((18, 2 * TILE)) == (0, 0, 0, 255)
+
+
+def test_upward_laser_draws_before_emitter():
+    surface = make_surface(4 * TILE, 5 * TILE)
+    laser = Laser(
+        id="l1", cx=1, cy=3, direction="up", length=2, period=1.0, revealed=True
+    )
+    sprites.draw_laser(surface, laser, 0, 0, 0.0)
+    center = surface.get_at((3 * TILE // 2, 2 * TILE))
+    assert center.r > 240
+    assert center.b > 200
+    assert surface.get_at((3 * TILE // 2, 3 * TILE)) == (0, 0, 0, 255)

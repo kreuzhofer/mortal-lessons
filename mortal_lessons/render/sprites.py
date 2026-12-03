@@ -6,7 +6,7 @@ import math
 
 import pygame
 
-from mortal_lessons.core import PLAYER_H, PLAYER_W, TILE, Blade
+from mortal_lessons.core import PLAYER_H, PLAYER_W, TILE, Blade, Laser
 from mortal_lessons.render.effects import EffectsManager
 from mortal_lessons.render.palette import C
 
@@ -144,3 +144,131 @@ def draw_player(
     eye_right_x = draw_x + w * 0.65 + eye_offset
     pygame.draw.circle(screen, (20, 20, 30), (int(eye_left_x + 3), int(eye_y)), 2)
     pygame.draw.circle(screen, (20, 20, 30), (int(eye_right_x + 3), int(eye_y)), 2)
+
+
+
+def laser_ripple_alpha(time: float, index: int) -> int:
+    """Return the brightness of one phased energy ripple along a beam."""
+    return int(70 + 185 * (0.5 + 0.5 * math.sin(time * 16 - index * 0.9)))
+
+
+def draw_laser_beam(
+    screen: pygame.Surface, rect: pygame.Rect, direction: str, time: float
+) -> None:
+    """Draw an energized beam using alpha composition."""
+    horizontal = direction in ("left", "right")
+    glyph = pygame.Surface(rect.size, pygame.SRCALPHA)
+    cross_center = rect.height / 2 if horizontal else rect.width / 2
+    for offset in range(-10, 11):
+        alpha = int(30 + 180 * (1 - abs(offset) / 10))
+        position = cross_center + offset
+        start = (0, position) if horizontal else (position, 0)
+        end = (
+            (rect.width - 1, position) if horizontal else (position, rect.height - 1)
+        )
+        pygame.draw.line(glyph, (*C.LASER_ON, alpha), start, end, 1)
+
+    span = rect.width if horizontal else rect.height
+    marks = max(1, span // 12)
+    for index in range(marks):
+        distance = (index + 0.5) * span / marks
+        alpha = laser_ripple_alpha(time, index)
+        if horizontal:
+            start = (distance, cross_center - 5)
+            end = (distance, cross_center + 5)
+        else:
+            start = (cross_center - 5, distance)
+            end = (cross_center + 5, distance)
+        pygame.draw.line(glyph, (255, 220, 220, alpha), start, end, 2)
+
+    core_color = (255, 240, 240)
+    if horizontal:
+        pygame.draw.line(
+            glyph,
+            core_color,
+            (0, cross_center),
+            (rect.width - 1, cross_center),
+            2,
+        )
+    else:
+        pygame.draw.line(
+            glyph,
+            core_color,
+            (cross_center, 0),
+            (cross_center, rect.height - 1),
+            2,
+        )
+    screen.blit(glyph, rect.topleft)
+
+
+def _draw_dashed_line(
+    screen: pygame.Surface,
+    color: tuple[int, int, int],
+    start: tuple[float, float],
+    end: tuple[float, float],
+) -> None:
+    dx, dy = end[0] - start[0], end[1] - start[1]
+    distance = math.hypot(dx, dy)
+    if distance == 0:
+        return
+    for step in range(0, int(distance), 10):
+        dash_end = min(step + 4.0, distance)
+        pygame.draw.line(
+            screen,
+            color,
+            (start[0] + dx * step / distance, start[1] + dy * step / distance),
+            (
+                start[0] + dx * dash_end / distance,
+                start[1] + dy * dash_end / distance,
+            ),
+            1,
+        )
+
+
+def _draw_dashed_rect(screen: pygame.Rect, rect: pygame.Rect) -> None:
+    bounds = rect.inflate(-4, -4)
+    top_left, top_right = bounds.topleft, bounds.topright
+    bottom_left, bottom_right = bounds.bottomleft, bounds.bottomright
+    for start, end in (
+        (top_left, top_right),
+        (bottom_left, bottom_right),
+        (top_left, bottom_left),
+        (top_right, bottom_right),
+    ):
+        _draw_dashed_line(screen, C.LASER_OFF, start, end)
+
+
+def draw_laser_emitter(
+    screen: pygame.Surface, ex: float, ey: float, time: float, active: bool
+) -> None:
+    """Draw the always-visible emitter and its soft pulsing glow ring."""
+    pygame.draw.rect(screen, C.LASER_EMIT, (ex + 8, ey + 8, TILE - 16, TILE - 16))
+    phase = 0.5 + 0.5 * math.sin(time * 8)
+    glow = pygame.Surface((TILE, TILE), pygame.SRCALPHA)
+    base_color = C.LASER_ON if active else C.LASER_OFF
+    color = (*base_color, int(45 + 85 * phase))
+    radius = 8 + int(3 * phase)
+    pygame.draw.circle(glow, color, (TILE // 2, TILE // 2), radius, 1)
+    screen.blit(glow, (int(ex), int(ey)))
+
+
+def draw_laser(
+    screen: pygame.Surface, laser: Laser, gx: float, gy: float, time: float
+) -> None:
+    """Draw a laser without disclosing an unrevealed hazard's beam."""
+    ex, ey = gx + laser.cx * TILE, gy + laser.cy * TILE
+    active = laser.is_on(time)
+    draw_laser_emitter(screen, ex, ey, time, active)
+    if not laser.revealed:
+        return
+
+    if laser.direction in ("right", "left"):
+        start_x = ex + TILE if laser.direction == "right" else ex - laser.length * TILE
+        bounds = pygame.Rect(start_x, ey, laser.length * TILE, TILE)
+    else:
+        start_y = ey + TILE if laser.direction == "down" else ey - laser.length * TILE
+        bounds = pygame.Rect(ex, start_y, TILE, laser.length * TILE)
+    if active:
+        draw_laser_beam(screen, bounds, laser.direction, time)
+    else:
+        _draw_dashed_rect(screen, bounds)
