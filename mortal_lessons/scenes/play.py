@@ -21,6 +21,7 @@ from mortal_lessons.levels import LEVELS, ROOM_H, ROOM_W
 from mortal_lessons.render.effects import FREEZE_ON_DEATH, EffectsManager
 from mortal_lessons.render.hud import make_fonts, wrap_text
 from mortal_lessons.render.palette import C
+from mortal_lessons.render.sprites import draw_blade as draw_blade_hazard
 from mortal_lessons.render.sprites import draw_player
 from mortal_lessons.scenes.base import Scene, SceneManager
 
@@ -303,20 +304,15 @@ class PlayScene(Scene):
                 pygame.draw.rect(screen, C.LASER_OFF, (bx + 2, by + 2, TILE - 4, TILE - 4), 1)
 
     def _draw_blade(self, screen: pygame.Surface, h: Blade, gx: int, gy: int) -> None:
-        import math
+        draw_blade_hazard(
+            screen,
+            h,
+            gx,
+            gy,
+            self.engine.time,
+            show_path=self.engine.lessons_revealed > 0,
+        )
 
-        x, y = h.pos(self.engine.time)
-        cx = gx + x + TILE / 2
-        cy = gy + y + TILE / 2
-        r = TILE / 2 - 4
-        ang = self.engine.time * 10
-        pygame.draw.circle(screen, C.BLADE, (int(cx), int(cy)), int(r), 3)
-        for k in range(4):
-            a = ang + k * (math.pi / 2)
-            p = (cx + math.cos(a) * r, cy + math.sin(a) * r)
-            q = (cx - math.cos(a) * r, cy - math.sin(a) * r)
-            pygame.draw.line(screen, C.BLADE, p, q, 3)
-        pygame.draw.circle(screen, C.BLADE_HUB, (int(cx), int(cy)), 4)
 
     def _draw_panel(self, screen: pygame.Surface) -> None:
         eng = self.engine
