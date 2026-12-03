@@ -113,7 +113,7 @@ def test_active_laser_has_white_core_and_dim_edges():
     assert center.b > edge.b + 80
 ```
 
-For `test_hidden_laser_does_not_draw_active_beam`, draw a revealed=False, direction="down", length=2, period=1 laser through `draw_laser` at time zero and assert the beam center `(18, 3 * TILE)` remains black rather than enabling the lethal-but-hidden beam's visibility.
+For `test_hidden_laser_does_not_draw_active_beam`, draw a revealed=False, direction="down", length=2, period=1 laser through `draw_laser` at time zero and assert the actual in-beam point `(18, 2 * TILE)` remains black, assert the emitter stays visible, and use a revealed=True control to confirm this point becomes bright.
 
 For `test_hidden_laser_edge_when_revealed_beam_off` (name it `test_inactive_laser_uses_dim_dashes`), use a revealed laser with `period=1, duty=0.1` at time `0.5`; assert `(2, TILE + 2)` has `C.LASER_OFF` and `(18, 2 * TILE)` remains black.
 

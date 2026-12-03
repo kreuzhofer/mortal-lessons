@@ -71,8 +71,18 @@ def test_hidden_laser_does_not_draw_active_beam():
     laser = Laser(
         id="l1", cx=0, cy=0, direction="down", length=2, period=1.0, revealed=False
     )
+    beam_point = (18, 2 * TILE)
     sprites.draw_laser(surface, laser, 0, 0, 0.0)
-    assert surface.get_at((18, 3 * TILE)) == (0, 0, 0, 255)
+    assert surface.get_at((8, 8))[:3] == C.LASER_EMIT
+    assert surface.get_at(beam_point) == (0, 0, 0, 255)
+
+    # Positive control with the same geometry proves the sampled point is in the beam.
+    laser.revealed = True
+    surface.fill((0, 0, 0))
+    sprites.draw_laser(surface, laser, 0, 0, 0.0)
+    visible_beam = surface.get_at(beam_point)
+    assert visible_beam.r > 240
+    assert visible_beam.b > 200
 
 
 def test_inactive_laser_uses_dim_dashes():
