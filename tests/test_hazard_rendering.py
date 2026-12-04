@@ -66,6 +66,14 @@ def test_active_laser_has_white_core_and_dim_edges():
     assert center.b > edge.b + 80
 
 
+def test_active_laser_marks_entire_lethal_width():
+    surface = make_surface(TILE, 4 * TILE)
+    sprites.draw_laser_beam(surface, pygame.Rect(0, 0, TILE, 3 * TILE), "down", 0.0)
+
+    for x in range(TILE):
+        assert surface.get_at((x, 2 * TILE)).r > 0, f"no visible beam at x={x}"
+
+
 def test_hidden_laser_does_not_draw_active_beam():
     surface = make_surface(TILE, 4 * TILE)
     laser = Laser(
@@ -85,6 +93,22 @@ def test_hidden_laser_does_not_draw_active_beam():
     assert visible_beam.b > 200
 
 
+def test_hidden_laser_emitter_does_not_expose_beam_state():
+    laser = Laser(
+        id="l1", cx=0, cy=0, direction="down", length=2, period=1.0, revealed=False
+    )
+    active_surface = make_surface(TILE, TILE)
+    sprites.draw_laser(active_surface, laser, 0, 0, 0.0)
+
+    laser.duty = 0.0
+    inactive_surface = make_surface(TILE, TILE)
+    sprites.draw_laser(inactive_surface, laser, 0, 0, 0.0)
+
+    for y in range(TILE):
+        for x in range(TILE):
+            assert active_surface.get_at((x, y)) == inactive_surface.get_at((x, y))
+
+
 def test_inactive_laser_uses_dim_dashes():
     surface = make_surface(TILE, 4 * TILE)
     laser = Laser(
@@ -94,6 +118,50 @@ def test_inactive_laser_uses_dim_dashes():
     sprites.draw_laser(surface, laser, 0, 0, 0.5)
     assert surface.get_at((2, TILE + 2))[:3] == C.LASER_OFF
     assert surface.get_at((18, 2 * TILE)) == (0, 0, 0, 255)
+
+
+@pytest.mark.parametrize("length,duty", [(-1, 1.0), (-1, 0.0), (0, 1.0), (0, 0.0)])
+def test_nonpositive_laser_lengths_draw_only_emitter(length, duty):
+    surface = make_surface(TILE, 4 * TILE)
+    expected = make_surface(TILE, 4 * TILE)
+    sprites.draw_laser_emitter(expected, 0, 0, 0.0, duty > 0)
+    laser = Laser(
+        id="l1", cx=0, cy=0, direction="down", length=length,
+        period=1.0, duty=duty, revealed=True,
+    )
+
+    sprites.draw_laser(surface, laser, 0, 0, 0.0)
+
+    for y in range(surface.get_height()):
+        for x in range(surface.get_width()):
+            assert surface.get_at((x, y)) == expected.get_at((x, y))
+
+
+@pytest.mark.parametrize("forward,reverse", [("down", "up"), ("right", "left")])
+def test_laser_ripples_travel_away_from_emitter(forward, reverse):
+    horizontal = forward == "right"
+    size = (4 * TILE, TILE) if horizontal else (TILE, 4 * TILE)
+    rect = pygame.Rect((0, 0), size)
+    forward_surface = make_surface(*size)
+    reverse_surface = make_surface(*size)
+    sprites.draw_laser_beam(forward_surface, rect, forward, 0.0)
+    sprites.draw_laser_beam(reverse_surface, rect, reverse, 0.0)
+
+    mark_positions = (6, 18, 30, 42, 54, 66, 78, 90, 102, 114, 126, 138)
+    cross_offset = TILE // 2 + 4
+    forward_marks = [
+        forward_surface.get_at(
+            (position, cross_offset) if horizontal else (cross_offset, position)
+        )
+        for position in mark_positions
+    ]
+    reverse_marks = [
+        reverse_surface.get_at(
+            (position, cross_offset) if horizontal else (cross_offset, position)
+        )
+        for position in reversed(mark_positions)
+    ]
+    assert forward_marks == reverse_marks
 
 
 def test_upward_laser_draws_before_emitter():

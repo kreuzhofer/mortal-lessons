@@ -158,6 +158,8 @@ def draw_laser_beam(
     """Draw an energized beam using alpha composition."""
     horizontal = direction in ("left", "right")
     glyph = pygame.Surface(rect.size, pygame.SRCALPHA)
+    # The full tile remains lethal, so keep its entire beam area visible.
+    glyph.fill((*C.LASER_ON, 30))
     cross_center = rect.height / 2 if horizontal else rect.width / 2
     for offset in range(-10, 11):
         alpha = int(30 + 180 * (1 - abs(offset) / 10))
@@ -172,7 +174,8 @@ def draw_laser_beam(
     marks = max(1, span // 12)
     for index in range(marks):
         distance = (index + 0.5) * span / marks
-        alpha = laser_ripple_alpha(time, index)
+        phase_index = marks - 1 - index if direction in ("up", "left") else index
+        alpha = laser_ripple_alpha(time, phase_index)
         if horizontal:
             start = (distance, cross_center - 5)
             end = (distance, cross_center + 5)
@@ -258,8 +261,8 @@ def draw_laser(
     """Draw a laser without disclosing an unrevealed hazard's beam."""
     ex, ey = gx + laser.cx * TILE, gy + laser.cy * TILE
     active = laser.is_on(time)
-    draw_laser_emitter(screen, ex, ey, time, active)
-    if not laser.revealed:
+    draw_laser_emitter(screen, ex, ey, time, active and laser.revealed)
+    if not laser.revealed or laser.length <= 0:
         return
 
     if laser.direction in ("right", "left"):
